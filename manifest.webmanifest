@@ -1,0 +1,16 @@
+{
+  "name": "Klinische Scores",
+  "short_name": "Scores",
+  "description": "Klinische Scores und Formeln der Inneren Medizin mit Konsequenz nach Leitlinie",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e3120b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

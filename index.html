@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klinische Scores</title>
+<meta name="claude:search" content="Mobile Rechner-App mit 37 klinischen Scores und Formeln der Inneren Medizin, nach Fachgebiet sortiert und durchsuchbar. Man tippt Kriterien an oder gibt Laborwerte ein und sieht sofort Punktzahl, Risikoeinordnung und die Konsequenz nach Leitlinie oder Originalpublikation. Schlichtes, klinisches Layout in Weiß mit rotem Akzent, auch im Dunkelmodus. Ähnlich wie MDCalc oder ein Kitteltaschen-Score-Buch.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scores">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#e3120b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#121212;--mut:#5a6670;--pan:#e3ecf0;--line:#d3dde2;--card:#fff;--red:#e3120b;--l0:#2e6f8e;--l1:#b56a00;--l2:#d0100a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10191e;--ink:#e8eef1;--mut:#97a6af;--pan:#1a2830;--line:#283841;--card:#142128;--l0:#6db3d4;--l1:#f0a640;--l2:#ff5a4f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10191e;--ink:#e8eef1;--mut:#97a6af;--pan:#1a2830;--line:#283841;--card:#142128;--l0:#6db3d4;--l1:#f0a640;--l2:#ff5a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--l0);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hd{background:var(--red);color:#fff;padding:18px 0 14px}
+#hd .tab{display:inline-block;font-size:13px;font-weight:600;background:#fff;color:var(--red);padding:2px 8px;border-radius:3px}
+#hd h1{font-size:clamp(32px,8vw,44px);margin:10px 0 4px}
+#hd p{margin:0 0 14px;opacity:.9;font-size:15px}
+#q{width:100%;font-size:16px;padding:12px 14px;border:0;border-radius:10px;background:#fff;color:#121212}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 2px;margin:0 -16px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:99px;padding:8px 14px;font-size:14px;min-height:40px}
+.chips button[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff;font-weight:600}
+</style>
+<header id="hd">
+  <div class="wrap">
+    <span class="tab">Innere Medizin</span>
+    <h1>Klinische Scores</h1>
+    <p id="cnt">Scores und Formeln mit Konsequenz nach Leitlinie</p>
+    <input id="q" type="search" placeholder="Suchen: z. B. MELD, Wells, Natrium …" autocomplete="off" aria-label="Scores durchsuchen">
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+
+<style>
+.grp h2{font-size:22px;margin:26px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.it{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.it a{flex:1;display:block;padding:13px 0;color:inherit;text-decoration:none;min-height:44px}
+.it b{display:block;font-weight:600}
+.it span{display:block;color:var(--mut);font-size:14px}
+.star{border:0;background:none;font-size:22px;width:44px;height:44px;color:var(--mut)}
+.star[aria-pressed=true]{color:var(--red)}
+.empty{color:var(--mut);padding:30px 0}
+.foot{color:var(--mut);font-size:13px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
+</style>
+<main id="app" class="wrap"></main>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 0;position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--line);margin:0 -16px;padding-inline:16px}
+.back{color:var(--red);font-weight:600;text-decoration:none;padding:10px 0;min-height:44px;display:inline-flex;align-items:center}
+.dh{padding:18px 0 6px}
+.dh small{color:var(--red);font-weight:600;font-size:13px}
+.dh h1{font-size:clamp(30px,7.5vw,42px);margin:4px 0 6px}
+.dh p{margin:0;color:var(--mut)}
+.note{background:var(--pan);border-radius:8px;padding:10px 12px;font-size:14px;margin-top:12px!important;color:var(--ink)!important}
+.fl{margin:18px 0 8px;display:grid;gap:10px}
+.ck{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:52px}
+.ck .bx{flex:none;width:24px;height:24px;border:2px solid var(--mut);border-radius:6px;display:grid;place-items:center}
+.ck[aria-pressed=true]{border-color:var(--l0);background:var(--pan)}
+.ck[aria-pressed=true] .bx{background:var(--l0);border-color:var(--l0)}
+.ck[aria-pressed=true] .bx::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck .lb{flex:1}
+.pt{flex:none;font-size:13px;font-weight:600;color:var(--mut);background:var(--pan);border-radius:6px;padding:2px 7px}
+.sg{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0;background:var(--card)}
+.sg legend{padding:0 4px;font-weight:600;font-size:15px}
+.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.op{flex:1 1 120px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 10px;min-height:44px;font-size:14px;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.op[aria-pressed=true]{background:var(--l0);border-color:var(--l0);color:#fff}
+.op i{font-style:normal;font-size:12px;opacity:.75;flex:none}
+.nf{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;background:var(--card)}
+.nf>span{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.nf>.nr{display:flex;gap:8px;margin:0}
+.num{flex:1;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.un{flex:none;min-width:84px;border:1px solid var(--l0);color:var(--l0);background:transparent;border-radius:8px;font-size:14px;font-weight:600;padding:0 10px}
+.un:disabled{border-color:var(--line);color:var(--mut)}
+.nf small{display:block;color:var(--mut);font-size:13px;margin-top:6px}
+[hidden]{display:none!important}
+.res{position:sticky;bottom:0;z-index:2;margin:14px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:4px solid var(--c,var(--l0));box-shadow:0 -6px 18px rgba(0,0,0,.12);display:flex;gap:14px;align-items:center}
+.res .big{font-family:"Source Serif 4",Georgia,serif;font-size:40px;line-height:1;color:var(--c,var(--ink));font-weight:600;white-space:nowrap}
+.res .big small{font-family:Inter,sans-serif;font-size:13px;font-weight:500;color:var(--mut);margin-left:3px}
+.res .hd{flex:1;font-weight:600;line-height:1.3}
+.res .hd span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.cp{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:0 12px;font-size:14px}
+.cons{margin:22px 0 0;border-left:4px solid var(--c,var(--l0));background:var(--pan);border-radius:0 10px 10px 0;padding:14px 16px}
+.cons h2{font-size:20px;margin-bottom:6px}
+.cons p,.cons ul{margin:6px 0}
+.cons ul{padding-left:20px}
+.src{font-size:13px;color:var(--mut);margin:16px 0 0}
+.act{display:flex;gap:10px;margin:16px 0 40px}
+.act button{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:0 16px}
+</style>
+
+<script>
+{
+/*DATA*/
+const F=(x,d=1)=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:d});
+const SG=x=>(x>=0?'+':'−')+F(Math.abs(x));
+const CATS={kardio:'Kardiologie & Gefäße',infekt:'Infektiologie & Intensiv',gastro:'Gastroenterologie & Hepatologie',nephro:'Nephrologie & Labor',neuro:'Neurologie & Allgemein'};
+const CR=[['mg/dl',1],['µmol/l',1/88.4]];
+const BI=[['mg/dl',1],['µmol/l',1/17.1]];
+const AL=[['g/l',1],['g/dl',10]];
+const GL=[['mg/dl',1],['mmol/l',18.016]];
+const C=[
+/* ---------- KARDIO ---------- */
+{id:'cha2ds2va',cat:'kardio',n:'CHA₂DS₂-VA',d:'Schlaganfallrisiko bei Vorhofflimmern',kw:'vhf vorhofflimmern oak antikoagulation cha2ds2vasc vasc chads',sum:1,
+note:'ESC 2024: Das weibliche Geschlecht zählt nicht mehr (früher CHA₂DS₂-VASc).',
+f:[{k:'c',id:'chf',l:'Herzinsuffizienz (klinisch oder LVEF ≤40 %)',p:1},
+{k:'c',id:'htn',l:'Arterielle Hypertonie',p:1},
+{k:'s',id:'age',l:'Alter',o:[['<65',0],['65–74',1],['≥75',2]]},
+{k:'c',id:'dm',l:'Diabetes mellitus',p:1},
+{k:'c',id:'st',l:'Schlaganfall, TIA oder Thromboembolie',p:2},
+{k:'c',id:'vasc',l:'Vaskuläre Erkrankung (Z. n. Myokardinfarkt, pAVK, Aortenplaques)',p:1}],
+r:s=>s==0?{l:0,h:'Niedriges Risiko',t:'Keine Antikoagulation empfohlen. Risikofaktoren regelmäßig neu bewerten.'}
+:s==1?{l:1,h:'OAK erwägen',t:'ESC 2024: Orale Antikoagulation sollte erwogen werden (Klasse IIa). DOAK gegenüber VKA bevorzugen.'}
+:{l:2,h:'OAK empfohlen',t:'ESC 2024: Orale Antikoagulation empfohlen (Klasse I). DOAK bevorzugt – außer bei mechanischer Herzklappe oder mittel- bis hochgradiger Mitralstenose (dann VKA).'},
+src:'Van Gelder IC et al. 2024 ESC Guidelines for the management of atrial fibrillation. Eur Heart J 2024.'},
+
+{id:'hasbled',cat:'kardio',n:'HAS-BLED',d:'Blutungsrisiko unter Antikoagulation',kw:'blutung oak vhf antikoagulation',sum:1,
+f:[{k:'c',id:'h',l:'Unkontrollierte Hypertonie (systolisch >160 mmHg)',p:1},
+{k:'c',id:'ren',l:'Nierenfunktionsstörung (Dialyse, NTx, Krea >2,26 mg/dl bzw. >200 µmol/l)',p:1},
+{k:'c',id:'liv',l:'Leberfunktionsstörung (Zirrhose oder Bili >2× ULN plus GOT/GPT >3× ULN)',p:1},
+{k:'c',id:'st',l:'Schlaganfall in der Anamnese',p:1},
+{k:'c',id:'bl',l:'Blutung in der Anamnese oder Blutungsneigung',p:1},
+{k:'c',id:'inr',l:'Labile INR (TTR <60 %)',p:1},
+{k:'c',id:'el',l:'Alter >65 Jahre',p:1},
+{k:'c',id:'dr',l:'Medikamente: Thrombozytenaggregationshemmer oder NSAR',p:1},
+{k:'c',id:'alc',l:'Alkohol (≥8 Drinks pro Woche)',p:1}],
+r:s=>{const R=[1.13,1.02,1.88,3.74,8.7,12.5];const rt=s<=5?`Schwere Blutungen ca. ${F(R[s],2)} pro 100 Patientenjahre (Originalkohorte).`:'Sehr hohes Blutungsrisiko (zu wenige Patienten in der Originalkohorte).';
+return s<3?{l:0,h:'Niedriges bis mittleres Blutungsrisiko',t:rt+' Modifizierbare Risikofaktoren trotzdem adressieren.'}
+:{l:2,h:'Hohes Blutungsrisiko',t:rt+'<br>ESC 2024: Ein hoher Score ist <b>kein Grund, eine OAK vorzuenthalten</b>. Modifizierbare Faktoren behandeln (Blutdruck, NSAR/TAH absetzen, Alkohol, labile INR → DOAK) und engmaschiger kontrollieren.'}},
+src:'Pisters R et al. Chest 2010;138:1093–100. ESC AF Guidelines 2024.'},
+
+{id:'heart',cat:'kardio',n:'HEART-Score',d:'Brustschmerz in der Notaufnahme',kw:'acs thoraxschmerz brustschmerz zna mace',sum:1,
+f:[{k:'s',id:'hi',l:'Anamnese',o:[['Gering verdächtig',0],['Mäßig verdächtig',1],['Hochverdächtig',2]]},
+{k:'s',id:'ecg',l:'EKG',o:[['Normal',0],['Unspezifische Repolarisationsstörung (LSB, LVH, Schrittmacher, Digitalis)',1],['Signifikante ST-Senkung',2]]},
+{k:'s',id:'age',l:'Alter',o:[['<45',0],['45–64',1],['≥65',2]]},
+{k:'s',id:'rf',l:'Risikofaktoren (Hypertonie, Hypercholesterinämie, DM, BMI >30, Nikotin, Familienanamnese)',o:[['Keine',0],['1–2',1],['≥3 oder bekannte Atherosklerose',2]]},
+{k:'s',id:'tr',l:'Troponin',o:[['≤ Normgrenze',0],['1–3× Normgrenze',1],['>3× Normgrenze',2]]}],
+r:s=>s<=3?{l:0,h:'Niedriges Risiko (MACE 6 Wochen ca. 1,7 %)',t:'Frühe Entlassung mit ambulanter Abklärung möglich – Voraussetzung: NSTEMI mit hs-Troponin-Algorithmus (ESC 0/1 h oder 0/2 h) ausgeschlossen.'}
+:s<=6?{l:1,h:'Mittleres Risiko (MACE ca. 17 %)',t:'Stationäre Überwachung, serielle Troponine; nicht-invasive Ischämiediagnostik oder Koronar-CT erwägen.'}
+:{l:2,h:'Hohes Risiko (MACE ca. 50 %)',t:'Frühe invasive Strategie erwägen, kardiologische Mitbeurteilung.'},
+src:'Six AJ et al. Neth Heart J 2008. Backus BE et al. Int J Cardiol 2013;168:2153–8.'},
+
+{id:'timi',cat:'kardio',n:'TIMI (NSTE-ACS)',d:'Ereignisrisiko bei instabiler AP/NSTEMI',kw:'acs nstemi instabile angina',sum:1,
+f:[{k:'c',id:'a',l:'Alter ≥65',p:1},{k:'c',id:'rf',l:'≥3 KHK-Risikofaktoren (FA, Hypertonie, Hyperchol., DM, Nikotin)',p:1},
+{k:'c',id:'khk',l:'Bekannte KHK (Stenose ≥50 %)',p:1},{k:'c',id:'ass',l:'ASS-Einnahme in den letzten 7 Tagen',p:1},
+{k:'c',id:'ap',l:'Schwere Angina (≥2 Episoden in 24 h)',p:1},{k:'c',id:'st',l:'ST-Abweichung ≥0,5 mm',p:1},{k:'c',id:'mk',l:'Erhöhte kardiale Marker',p:1}],
+r:s=>{const R=[4.7,4.7,8.3,13.2,19.9,26.2,40.9,40.9];return{l:s<=2?0:s<=4?1:2,h:`14-Tage-Ereignisrate ca. ${F(R[s])} %`,t:'Ereignis = Tod, (Re-)Infarkt oder dringliche Revaskularisation. <br>Hinweis: ESC 2023 (ACS) bevorzugt zur Prognose den GRACE-Score; die Invasivstrategie richtet sich nach Hochrisikokriterien (z. B. gesicherter NSTEMI → invasiv innerhalb 24 h).'}},
+src:'Antman EM et al. JAMA 2000;284:835–42. Byrne RA et al. 2023 ESC Guidelines for ACS.'},
+
+{id:'wellsle',cat:'kardio',n:'Wells-Score Lungenembolie',d:'Klinische Wahrscheinlichkeit einer LE',kw:'le lungenembolie pe d-dimer',sum:1,
+f:[{k:'c',id:'tvt',l:'Klinische Zeichen einer TVT',p:3},{k:'c',id:'alt',l:'LE wahrscheinlicher als Alternativdiagnose',p:3},
+{k:'c',id:'hf',l:'Herzfrequenz >100/min',p:1.5},{k:'c',id:'imm',l:'Immobilisation ≥3 Tage oder OP in den letzten 4 Wochen',p:1.5},
+{k:'c',id:'prev',l:'Frühere TVT/LE',p:1.5},{k:'c',id:'hae',l:'Hämoptyse',p:1},{k:'c',id:'ca',l:'Aktive Krebserkrankung',p:1}],
+r:s=>{const tri=s<2?'niedrig':s<=6?'mittel':'hoch';return s<=4?{l:0,h:'LE unwahrscheinlich',x:`3-stufig: ${tri}`,t:'ESC 2019: D-Dimer bestimmen (altersadaptierter Grenzwert ab 50 J.: Alter × 10 µg/l). Negativ → LE ausgeschlossen. Positiv → CT-Pulmonalisangiografie.'}
+:{l:2,h:'LE wahrscheinlich',x:`3-stufig: ${tri}`,t:'ESC 2019: Direkt CT-Pulmonalisangiografie, kein D-Dimer. Antikoagulation schon vor der Bildgebung beginnen, wenn keine Kontraindikation besteht.'}},
+src:'Wells PS et al. Thromb Haemost 2000;83:416–20. Konstantinides SV et al. 2019 ESC Guidelines acute PE.'},
+
+{id:'wellstvt',cat:'kardio',n:'Wells-Score TVT',d:'Klinische Wahrscheinlichkeit einer Beinvenenthrombose',kw:'tvt thrombose dvt bein',sum:1,
+f:[{k:'c',id:'ca',l:'Aktive Krebserkrankung',p:1},{k:'c',id:'par',l:'Lähmung, Parese oder kürzliche Gipsimmobilisation des Beins',p:1},
+{k:'c',id:'bed',l:'Bettlägerigkeit >3 Tage oder große OP in den letzten 12 Wochen',p:1},{k:'c',id:'dr',l:'Druckschmerz entlang der tiefen Venen',p:1},
+{k:'c',id:'leg',l:'Schwellung des gesamten Beins',p:1},{k:'c',id:'calf',l:'Unterschenkelumfang >3 cm größer als Gegenseite',p:1},
+{k:'c',id:'oed',l:'Eindrückbares Ödem am symptomatischen Bein',p:1},{k:'c',id:'koll',l:'Oberflächliche Kollateralvenen (keine Varizen)',p:1},
+{k:'c',id:'prev',l:'Frühere dokumentierte TVT',p:1},{k:'c',id:'alt',l:'Alternativdiagnose mindestens ebenso wahrscheinlich',p:-2}],
+r:s=>s<2?{l:0,h:'TVT unwahrscheinlich',t:'D-Dimer bestimmen. Negativ → TVT ausgeschlossen. Positiv → Kompressionssonografie.'}
+:{l:2,h:'TVT wahrscheinlich',t:'Kompressionssonografie ohne vorheriges D-Dimer. Bei Verzögerung der Bildgebung Antikoagulation erwägen.'},
+src:'Wells PS et al. NEJM 2003;349:1227–35. AWMF S2k-Leitlinie Venenthrombose und Lungenembolie 2023.'},
+
+{id:'geneva',cat:'kardio',n:'Revidierter Genfer Score',d:'LE-Wahrscheinlichkeit ohne Arzt-Einschätzung',kw:'le lungenembolie geneva genf',sum:1,
+f:[{k:'c',id:'a',l:'Alter >65',p:1},{k:'c',id:'prev',l:'Frühere TVT/LE',p:3},{k:'c',id:'op',l:'OP in Vollnarkose oder Fraktur der unteren Extremität ≤1 Monat',p:2},
+{k:'c',id:'ca',l:'Aktive Krebserkrankung',p:2},{k:'c',id:'pain',l:'Einseitiger Beinschmerz',p:3},{k:'c',id:'hae',l:'Hämoptyse',p:2},
+{k:'s',id:'hf',l:'Herzfrequenz',o:[['<75/min',0],['75–94/min',3],['≥95/min',5]]},
+{k:'c',id:'palp',l:'Schmerz bei Palpation der tiefen Beinvenen und einseitiges Ödem',p:4}],
+r:s=>s<=3?{l:0,h:'Niedrige Wahrscheinlichkeit (LE ca. 8 %)',t:'D-Dimer bestimmen. Negativ → LE ausgeschlossen.'}
+:s<=10?{l:1,h:'Mittlere Wahrscheinlichkeit (LE ca. 28 %)',t:'D-Dimer bestimmen. Negativ → LE ausgeschlossen. Positiv → CT-Pulmonalisangiografie.'}
+:{l:2,h:'Hohe Wahrscheinlichkeit (LE ca. 74 %)',t:'Direkt CT-Pulmonalisangiografie, kein D-Dimer.'},
+src:'Le Gal G et al. Ann Intern Med 2006;144:165–71. ESC PE Guidelines 2019.'},
+
+{id:'perc',cat:'kardio',n:'PERC-Regel',d:'LE-Ausschluss ohne D-Dimer bei niedriger Vortestwahrscheinlichkeit',kw:'le lungenembolie rule out',sum:1,
+f:[{k:'c',id:'a',l:'Alter ≥50',p:1},{k:'c',id:'hf',l:'Herzfrequenz ≥100/min',p:1},{k:'c',id:'sp',l:'SpO₂ <95 % unter Raumluft',p:1},
+{k:'c',id:'leg',l:'Einseitige Beinschwellung',p:1},{k:'c',id:'hae',l:'Hämoptyse',p:1},{k:'c',id:'op',l:'OP oder Trauma in den letzten 4 Wochen',p:1},
+{k:'c',id:'prev',l:'Frühere TVT/LE',p:1},{k:'c',id:'hor',l:'Hormoneinnahme (orale Kontrazeptiva, HRT)',p:1}],
+r:s=>s==0?{l:0,u:'von 8',h:'PERC negativ',t:'Nur anwendbar bei niedriger klinischer Vortestwahrscheinlichkeit (ärztliche Einschätzung <15 %): Dann ist keine weitere Diagnostik nötig, auch kein D-Dimer.'}
+:{l:1,u:'von 8',h:'PERC positiv',t:'LE nicht ausgeschlossen → Abklärung nach Wells oder Genfer Score mit D-Dimer.'},
+src:'Kline JA et al. J Thromb Haemost 2004;2:1247–55. ESC PE Guidelines 2019.'},
+
+{id:'spesi',cat:'kardio',n:'sPESI',d:'Risiko bei gesicherter Lungenembolie',kw:'le lungenembolie pesi entlassung ambulant',sum:1,
+f:[{k:'c',id:'a',l:'Alter >80',p:1},{k:'c',id:'ca',l:'Krebserkrankung',p:1},{k:'c',id:'cp',l:'Chronische Herz- oder Lungenerkrankung',p:1},
+{k:'c',id:'hf',l:'Herzfrequenz ≥110/min',p:1},{k:'c',id:'bp',l:'Systolischer RR <100 mmHg',p:1},{k:'c',id:'sp',l:'SpO₂ <90 %',p:1}],
+r:s=>s==0?{l:0,h:'Niedriges Risiko (30-Tage-Mortalität ca. 1 %)',t:'ESC 2019: Ohne RV-Dysfunktion (Echo/CT) und ohne weitere Ausschlussgründe (z. B. Hestia-Kriterien) frühe Entlassung bzw. ambulante Therapie erwägen.'}
+:{l:2,h:'Intermediäres Risiko (30-Tage-Mortalität ca. 11 %)',t:'ESC 2019: RV-Funktion (Echo/CT) und Troponin bestimmen. Beides positiv = intermediär-hoch → Monitoring (IMC), Rescue-Reperfusion bei hämodynamischer Verschlechterung. <br>Hämodynamische Instabilität = Hochrisiko-LE unabhängig vom Score → systemische Lyse.'},
+src:'Jiménez D et al. Arch Intern Med 2010;170:1383–9. ESC PE Guidelines 2019.'},
+
+/* ---------- INFEKT ---------- */
+{id:'qsofa',cat:'infekt',n:'qSOFA',d:'Schnelles Sepsis-Risiko außerhalb der Intensivstation',kw:'sepsis quick sofa',sum:1,
+f:[{k:'c',id:'af',l:'Atemfrequenz ≥22/min',p:1},{k:'c',id:'gcs',l:'Verändertes Bewusstsein (GCS <15)',p:1},{k:'c',id:'bp',l:'Systolischer RR ≤100 mmHg',p:1}],
+r:s=>s<2?{l:0,h:'qSOFA negativ',t:'Schließt eine Sepsis nicht aus. SSC 2021: qSOFA nicht als alleiniges Screening verwenden (Sensitivität geringer als SIRS oder NEWS).'}
+:{l:2,h:'qSOFA positiv – erhöhtes Mortalitätsrisiko',t:'An Sepsis denken: Laktat, Blutkulturen, SOFA erheben. SSC 2021: Bei Schock oder hoher Sepsis-Wahrscheinlichkeit Antibiotika innerhalb 1 h; bei möglicher Sepsis ohne Schock rasche Abklärung und Antibiotika innerhalb 3 h, falls Verdacht fortbesteht.'},
+src:'Seymour CW et al. JAMA 2016;315:762–74. Evans L et al. Surviving Sepsis Campaign 2021.'},
+
+{id:'sofa',cat:'infekt',n:'SOFA',d:'Organdysfunktion, Sepsis-3-Definition',kw:'sepsis intensiv organversagen',sum:1,
+f:[{k:'s',id:'re',l:'Atmung: PaO₂/FiO₂ (mmHg)',o:[['≥400',0],['<400',1],['<300',2],['<200 mit Beatmung',3],['<100 mit Beatmung',4]]},
+{k:'s',id:'co',l:'Gerinnung: Thrombozyten (/nl)',o:[['≥150',0],['<150',1],['<100',2],['<50',3],['<20',4]]},
+{k:'s',id:'li',l:'Leber: Bilirubin mg/dl (µmol/l)',o:[['<1,2 (<20)',0],['1,2–1,9 (20–32)',1],['2,0–5,9 (33–101)',2],['6,0–11,9 (102–204)',3],['≥12 (>204)',4]]},
+{k:'s',id:'cv',l:'Kreislauf (Katecholamine in µg/kg/min)',o:[['MAP ≥70 mmHg',0],['MAP <70 mmHg',1],['Dopamin ≤5 oder Dobutamin',2],['Dopamin >5 oder (Nor-)Adrenalin ≤0,1',3],['Dopamin >15 oder (Nor-)Adrenalin >0,1',4]]},
+{k:'s',id:'zns',l:'ZNS: GCS',o:[['15',0],['13–14',1],['10–12',2],['6–9',3],['<6',4]]},
+{k:'s',id:'ni',l:'Niere: Kreatinin mg/dl (µmol/l) oder Urin',o:[['<1,2 (<110)',0],['1,2–1,9 (110–170)',1],['2,0–3,4 (171–299)',2],['3,5–4,9 (300–440) oder <500 ml/d',3],['≥5,0 (>440) oder <200 ml/d',4]]}],
+r:s=>{const m=s<=1?'0':s<=3?'6,4':s<=5?'20':s<=7?'22':s<=9?'33':s<=11?'50':'95';return{l:s<2?0:s<10?1:2,h:`Mortalität (Aufnahme-SOFA) ca. ${m} %`,t:'Sepsis-3: Anstieg um <b>≥2 Punkte</b> gegenüber dem Ausgangswert bei vermuteter Infektion = Sepsis (Krankenhausmortalität ca. 10 %). Ohne bekannte Organdysfunktion Ausgangswert 0. Septischer Schock: Vasopressorbedarf für MAP ≥65 mmHg und Laktat >2 mmol/l trotz Volumen.'}},
+src:'Vincent JL et al. Intensive Care Med 1996;22:707–10. Singer M et al. JAMA 2016 (Sepsis-3). Ferreira FL et al. JAMA 2001.'},
+
+{id:'news2',cat:'infekt',n:'NEWS2',d:'Frühwarnscore für klinische Verschlechterung',kw:'news early warning frühwarn station',sum:1,
+f:[{k:'s',id:'af',l:'Atemfrequenz (/min)',o:[['12–20',0],['9–11',1],['21–24',2],['≤8',3],['≥25',3]]},
+{k:'s',id:'sc',l:'SpO₂-Skala',np:1,o:[['Skala 1 (Standard)',0],['Skala 2 (hyperkapnisch, ärztlich festgelegt)',0]]},
+{k:'s',id:'sp1',l:'SpO₂',np:1,when:v=>v.sc==0,o:[['≥96 %',0],['94–95 %',1],['92–93 %',2],['≤91 %',3]]},
+{k:'s',id:'sp2',l:'SpO₂ (Skala 2)',np:1,when:v=>v.sc==1,o:[['88–92 % oder ≥93 % unter Raumluft',0],['86–87 %',1],['84–85 %',2],['≤83 %',3],['93–94 % unter O₂',1],['95–96 % unter O₂',2],['≥97 % unter O₂',3]]},
+{k:'s',id:'o2',l:'Sauerstoff',o:[['Raumluft',0],['O₂-Gabe',2]]},
+{k:'s',id:'bp',l:'Systolischer RR (mmHg)',o:[['111–219',0],['101–110',1],['91–100',2],['≤90',3],['≥220',3]]},
+{k:'s',id:'hf',l:'Puls (/min)',o:[['51–90',0],['41–50',1],['91–110',1],['111–130',2],['≤40',3],['≥131',3]]},
+{k:'s',id:'bw',l:'Bewusstsein',o:[['Wach (A)',0],['Neu verwirrt oder nur auf Ansprache/Schmerz/nicht reagierend',3]]},
+{k:'s',id:'t',l:'Temperatur (°C)',o:[['36,1–38,0',0],['35,1–36,0',1],['38,1–39,0',1],['≥39,1',2],['≤35,0',3]]}],
+r:(s,v,g,o)=>{const sp=v.sc==0?o('sp1'):o('sp2');s+=sp;const one=Math.max(o('af'),sp,o('bp'),o('hf'),o('bw'),o('t'))>=3;
+if(s>=7)return{s,l:2,h:'Hohes Risiko',t:'Notfallmäßige Beurteilung durch Notfall- bzw. Intensivteam, kontinuierliches Monitoring, Verlegung auf IMC/ICU erwägen.'};
+if(s>=5)return{s,l:1,h:'Mittleres Risiko (Schlüsselschwelle)',t:'Dringliche ärztliche Beurteilung, Vitalzeichen mindestens stündlich. An Sepsis denken.'};
+if(one)return{s,l:1,h:'Niedrig, aber Einzelparameter mit 3 Punkten',t:'Dringliche ärztliche Beurteilung auf Station, Vitalzeichen mindestens stündlich.'};
+return{s,l:0,h:'Niedriges Risiko',t:s==0?'Vitalzeichen mindestens alle 12 h.':'Vitalzeichen mindestens alle 4–6 h; Pflege entscheidet über ärztliche Beurteilung.'}},
+src:'Royal College of Physicians. National Early Warning Score (NEWS) 2. London 2017.'},
+
+{id:'crb65',cat:'infekt',n:'CRB-65 / CURB-65',d:'Schweregrad ambulant erworbene Pneumonie',kw:'pneumonie cap curb lungenentzündung',sum:1,
+f:[{k:'c',id:'c',l:'Neu aufgetretene Verwirrtheit',p:1},{k:'c',id:'u',l:'Harnstoff >42,8 mg/dl bzw. >7 mmol/l (nur CURB-65)',p:1},
+{k:'c',id:'r',l:'Atemfrequenz ≥30/min',p:1},{k:'c',id:'b',l:'RR systolisch <90 oder diastolisch ≤60 mmHg',p:1},{k:'c',id:'a',l:'Alter ≥65',p:1}],
+r:(s,v)=>{const crb=s-(v.u?1:0),M=[0.7,2.1,9.2,14.5,40,57],x=`CURB-65: ${s} (30-Tage-Mortalität ca. ${F(M[s])} %)`;
+return crb==0?{s:crb,u:'CRB',l:0,x,h:'Mortalität ca. 1 %',t:'S3-Leitlinie CAP 2021: Ambulante Behandlung möglich, wenn zusätzlich ausreichende Oxygenierung (SpO₂ ≥90 %), keine instabile Komorbidität und keine funktionellen oder sozialen Gründe dagegen sprechen.'}
+:crb<=2?{s:crb,u:'CRB',l:1,x,h:'Mortalität ca. 8 %',t:'In der Regel stationäre Aufnahme. Auf Sepsis und Organdysfunktion achten. Einzelfallentscheidung z. B. wenn nur das Alter zählt und sonst keine Risiken bestehen.'}
+:{s:crb,u:'CRB',l:2,x,h:'Mortalität ca. 31 %',t:'Stationäre Aufnahme. Intensivkriterien prüfen (2 Major- bzw. ≥3 Minorkriterien nach ATS/IDSA) → IMC/ICU erwägen.'}},
+src:'Lim WS et al. Thorax 2003;58:377–82. S3-Leitlinie ambulant erworbene Pneumonie (Ewig S et al.) 2021.'},
+
+{id:'pitt',cat:'infekt',n:'Pitt Bacteremia Score',d:'Schwere bei Blutstrominfektion',kw:'bakteriämie blutkultur sepsis bacteremia',sum:1,
+f:[{k:'s',id:'t',l:'Temperatur',o:[['36,1–38,9 °C',0],['35,1–36,0 oder 39,0–39,9 °C',1],['≤35,0 oder ≥40,0 °C',2]]},
+{k:'c',id:'hy',l:'Hypotonie (RR-Abfall >30/20 mmHg, systolisch <90 mmHg oder Vasopressoren)',p:2},
+{k:'c',id:'mv',l:'Mechanische Beatmung',p:2},{k:'c',id:'ca',l:'Herzstillstand',p:4},
+{k:'s',id:'ms',l:'Bewusstsein',o:[['Wach',0],['Desorientiert',1],['Stuporös',2],['Komatös',4]]}],
+r:s=>s<4?{l:0,h:'Nicht kritisch krank',t:'Erhebung am Tag der positiven Blutkultur (schlechtester Wert ±1 Tag). Pitt <4 kennzeichnet in Studien die Gruppe, auf die Daten zu Kurztherapien (z. B. 7 Tage bei unkomplizierter gramnegativer Bakteriämie) am ehesten übertragbar sind.'}
+:{l:2,h:'Kritisch krank – deutlich erhöhte Mortalität',t:'Pitt ≥4 gilt als kritische Erkrankung und unabhängiger Prädiktor der Mortalität. Keine feste Leitlinienkonsequenz, aber: frühe adäquate Therapie, konsequente Fokussuche und -sanierung, Intensivüberwachung erwägen.'},
+src:'Chow JW et al. Ann Intern Med 1991;115:585–90. Paterson DL et al. Ann Intern Med 2004;140:26–32.'},
+
+{id:'mcisaac',cat:'infekt',n:'Centor / McIsaac',d:'Streptokokken-Pharyngitis',kw:'halsschmerz tonsillitis angina strep pharyngitis',sum:1,
+f:[{k:'c',id:'f',l:'Fieber >38 °C (anamnestisch)',p:1},{k:'c',id:'h',l:'Kein Husten',p:1},{k:'c',id:'ln',l:'Geschwollene, druckschmerzhafte vordere Halslymphknoten',p:1},
+{k:'c',id:'to',l:'Tonsillenschwellung oder -exsudat',p:1},{k:'s',id:'a',l:'Alter (McIsaac-Modifikation)',o:[['15–44 Jahre',0],['3–14 Jahre',1],['≥45 Jahre',-1]]}],
+r:s=>{const P=s<=0?'1–2,5':s==1?'5–10':s==2?'11–17':s==3?'28–35':'51–53';const h=`Streptokokken-Wahrscheinlichkeit ca. ${P} %`;
+return s<=2?{l:0,h,t:'DEGAM S3 Halsschmerzen: Kein Antibiotikum, kein Abstrich oder Schnelltest nötig. Symptomatische Therapie.'}
+:{l:s>=4?2:1,h,t:'DEGAM: Antibiotikum erwägen (gemeinsame Entscheidung, ggf. verzögerte Verordnung). Ein Schnelltest kann die Entscheidung unterstützen. Wenn Antibiotikum: Penicillin V (z. B. 7 Tage).'}},
+src:'McIsaac WJ et al. CMAJ 1998;158:75–83. DEGAM S3-Leitlinie Halsschmerzen 2020.'},
+
+/* ---------- GASTRO ---------- */
+{id:'gbs',cat:'gastro',n:'Glasgow-Blatchford',d:'Obere GI-Blutung: Interventionsbedarf',kw:'gi blutung obere ugib blatchford ögd',sum:1,
+f:[{k:'s',id:'u',l:'Harnstoff',o:[['<6,5 mmol/l (<39 mg/dl)',0],['6,5–7,9 mmol/l (39–47 mg/dl)',2],['8–9,9 mmol/l (48–59 mg/dl)',3],['10–24,9 mmol/l (60–149 mg/dl)',4],['≥25 mmol/l (≥150 mg/dl)',6]]},
+{k:'s',id:'hb',l:'Hämoglobin (g/dl)',o:[['Männer ≥13 / Frauen ≥12',0],['Männer 12–12,9',1],['Frauen 10–11,9',1],['Männer 10–11,9',3],['<10',6]]},
+{k:'s',id:'bp',l:'Systolischer RR (mmHg)',o:[['≥110',0],['100–109',1],['90–99',2],['<90',3]]},
+{k:'c',id:'hf',l:'Puls ≥100/min',p:1},{k:'c',id:'me',l:'Meläna',p:1},{k:'c',id:'sy',l:'Synkope',p:2},
+{k:'c',id:'le',l:'Lebererkrankung',p:2},{k:'c',id:'hi',l:'Herzinsuffizienz',p:2}],
+r:s=>s<=1?{l:0,h:'Sehr niedriges Risiko',t:'ESGE 2021: Keine frühe Endoskopie und keine stationäre Aufnahme nötig – ambulante Abklärung möglich.'}
+:{l:s>=8?2:1,h:s>=8?'Hohes Risiko für Interventionsbedarf':'Behandlungsbedarf möglich',t:'ESGE 2021: <ul><li>Stationäre Aufnahme, Endoskopie innerhalb von 24 h nach hämodynamischer Stabilisierung (keine generelle Notfall-ÖGD <6 h).</li><li>PPI hochdosiert i.v. vor der Endoskopie; Erythromycin 250 mg i.v. 30–120 min vorher erwägen.</li><li>Restriktive Transfusion: Hb ≤7 g/dl, Ziel 7–9 g/dl; bei kardiovaskulärer Erkrankung ab ≤8 g/dl, Ziel ≥10 g/dl.</li><li>Bei Verdacht auf Varizenblutung: Terlipressin und Antibiotikaprophylaxe (z. B. Ceftriaxon).</li></ul>'},
+src:'Blatchford O et al. Lancet 2000;356:1318–21. Gralnek IM et al. ESGE Guideline NVUGIH 2021.'},
+
+{id:'rockall',cat:'gastro',n:'Rockall',d:'Obere GI-Blutung: Mortalität (prä-/postendoskopisch)',kw:'gi blutung obere ugib ögd',sum:1,
+f:[{k:'s',id:'a',l:'Alter',o:[['<60',0],['60–79',1],['≥80',2]]},
+{k:'s',id:'sh',l:'Schock',o:[['Kein Schock (syst. ≥100, Puls <100)',0],['Tachykardie (syst. ≥100, Puls ≥100)',1],['Hypotonie (syst. <100)',2]]},
+{k:'s',id:'co',l:'Komorbidität',o:[['Keine relevante',0],['KHK, Herzinsuffizienz oder andere schwere Komorbidität',2],['Niereninsuffizienz, Leberversagen, disseminiertes Malignom',3]]},
+{k:'s',id:'dx',l:'Endoskopische Diagnose',np:1,o:[['Noch nicht endoskopiert',0],['Mallory-Weiss, kein Befund, keine Stigmata',0],['Alle anderen Diagnosen',1],['Malignom im oberen GI-Trakt',2]]},
+{k:'s',id:'sr',l:'Blutungsstigmata',np:1,when:v=>v.dx!=0,o:[['Keine oder nur dunkler Fleck',0],['Blut, adhärentes Koagel, sichtbarer oder spritzender Gefäßstumpf',2]]}],
+r:(s,v,g,o)=>{if(v.dx==0){const M=[0.2,2.4,5.6,11,24.6,39.6,48.9,50];return{s,u:'prä',l:s==0?0:s<=3?1:2,h:`Mortalität ca. ${F(M[s])} %`,t:'Prä-endoskopischer Rockall. Für die Entscheidung über Entlassung ohne Endoskopie empfiehlt die ESGE den Glasgow-Blatchford-Score. Nach Endoskopie Diagnose ergänzen für den vollständigen Score.'}}
+const t=s+o('dx')+o('sr'),M=[0,0,0.2,2.9,5.3,10.8,17.3,27,41.1];return{s:t,u:'gesamt',x:`Prä-endoskopisch: ${s}`,l:t<=2?0:t<=7?1:2,h:`Mortalität ca. ${F(M[Math.min(t,8)])} %`,t:t<=2?'Gesamt ≤2: Niedriges Risiko für Rezidivblutung und Tod → frühe Entlassung möglich.':'Erhöhtes Risiko für Rezidivblutung und Tod → stationäre Überwachung; bei Hochrisiko-Stigmata (Forrest Ia–IIb) endoskopische Therapie und PPI hochdosiert für 72 h (ESGE).'}},
+src:'Rockall TA et al. Gut 1996;38:316–21. ESGE Guideline NVUGIH 2021.'},
+
+{id:'oakland',cat:'gastro',n:'Oakland Score',d:'Untere GI-Blutung: sichere Entlassung?',kw:'gi blutung untere lgib koloskopie',sum:1,
+f:[{k:'s',id:'a',l:'Alter',o:[['<40',0],['40–69',1],['≥70',2]]},{k:'s',id:'sx',l:'Geschlecht',o:[['Weiblich',0],['Männlich',1]]},
+{k:'c',id:'pr',l:'Frühere stationäre Aufnahme wegen unterer GI-Blutung',p:1},{k:'c',id:'dr',l:'Blut bei der rektal-digitalen Untersuchung',p:1},
+{k:'s',id:'hf',l:'Herzfrequenz (/min)',o:[['<70',0],['70–89',1],['90–109',2],['≥110',3]]},
+{k:'s',id:'bp',l:'Systolischer RR (mmHg)',o:[['≥160',0],['130–159',2],['120–129',3],['90–119',4],['50–89',5]]},
+{k:'s',id:'hb',l:'Hämoglobin (g/dl)',o:[['≥16,0',0],['13,0–15,9',4],['11,0–12,9',8],['9,0–10,9',13],['7,0–8,9',17],['<7,0',22]]}],
+r:s=>s<=8?{l:0,h:'Sichere Entlassung wahrscheinlich (>95 %)',t:'BSG 2019: Entlassung mit dringlicher ambulanter Abklärung möglich, sofern keine anderen Gründe für eine Aufnahme bestehen.'}
+:{l:s>=20?2:1,h:'Stationäre Aufnahme',t:'BSG 2019: <ul><li>Stabil: stationär, Koloskopie im nächsten verfügbaren Programm.</li><li>Instabil (Schockindex >1): CT-Angiografie, dann ggf. Embolisation. Bei Instabilität an obere Blutungsquelle denken → ÖGD.</li><li>Restriktive Transfusion (Hb-Schwelle 7 g/dl, Ziel 7–9; bei KHK 8 bzw. Ziel 10).</li></ul>'},
+src:'Oakland K et al. Lancet Gastroenterol Hepatol 2017;2:635–43. Oakland K et al. BSG Guidelines LGIB. Gut 2019;68:776–89.'},
+
+{id:'childpugh',cat:'gastro',n:'Child-Pugh',d:'Schweregrad der Leberzirrhose',kw:'zirrhose leber child',sum:1,
+f:[{k:'s',id:'bi',l:'Bilirubin',o:[['<2 mg/dl (<34 µmol/l)',1],['2–3 mg/dl (34–50 µmol/l)',2],['>3 mg/dl (>50 µmol/l)',3]]},
+{k:'s',id:'al',l:'Albumin',o:[['>3,5 g/dl (>35 g/l)',1],['2,8–3,5 g/dl',2],['<2,8 g/dl',3]]},
+{k:'s',id:'in',l:'INR',o:[['<1,7',1],['1,7–2,3',2],['>2,3',3]]},
+{k:'s',id:'as',l:'Aszites',o:[['Kein',1],['Gering / diuretisch gut kontrolliert',2],['Mäßig bis ausgeprägt / refraktär',3]]},
+{k:'s',id:'he',l:'Hepatische Enzephalopathie',o:[['Keine',1],['Grad I–II',2],['Grad III–IV',3]]}],
+r:s=>s<=6?{l:0,u:'Child A',h:'Kompensiert',t:'1-Jahres-Überleben ca. 100 %, 2-Jahres ca. 85 %. Perioperative Mortalität bei abdominellen Eingriffen ca. 10 %.'}
+:s<=9?{l:1,u:'Child B',h:'Signifikante Funktionseinschränkung',t:'1-Jahres-Überleben ca. 80 %, 2-Jahres ca. 60 %. Perioperative Mortalität ca. 30 %. Medikamentendosierungen prüfen (Fachinformation), Transplantationsevaluation erwägen (MELD heranziehen).'}
+:{l:2,u:'Child C',h:'Dekompensiert',t:'1-Jahres-Überleben ca. 45 %, 2-Jahres ca. 35 %. Perioperative Mortalität ca. 80 % → elektive Eingriffe meiden. Transplantationsevaluation.'},
+src:'Pugh RN et al. Br J Surg 1973;60:646–9. Mansour A et al. Surgery 1997 (perioperatives Risiko).'},
+
+{id:'meld',cat:'gastro',n:'MELD / MELD-Na',d:'Prognose bei Zirrhose, Transplantation',kw:'zirrhose transplantation leber labmeld',
+f:[{k:'n',id:'bi',l:'Bilirubin',u:BI},{k:'n',id:'cr',l:'Kreatinin',u:CR},{k:'n',id:'inr',l:'INR'},
+{k:'n',id:'na',l:'Natrium (optional, für MELD-Na)',u:[['mmol/l',1]]},
+{k:'s',id:'di',l:'Dialyse ≥2× in der letzten Woche oder CVVHD ≥24 h',o:[['Nein',0],['Ja',1]]}],
+r:(s,v,g)=>{let b=g('bi'),c=g('cr'),i=g('inr'),na=g('na');if([b,c,i].some(isNaN))return null;
+b=Math.max(b,1);i=Math.max(i,1);c=Math.max(c,1);if(v.di==1||c>4)c=4;
+let m=Math.min(3.78*Math.log(b)+11.2*Math.log(i)+9.57*Math.log(c)+6.43,40);const M=Math.round(m);let use=M,x='';
+if(!isNaN(na)){const n=Math.min(137,Math.max(125,na));const mn=Math.round(Math.min(m>11?m+1.32*(137-n)-0.033*m*(137-n):m,40));x=`MELD-Na: ${mn}`;use=mn}
+const mo=use<10?1.9:use<20?6:use<30?19.6:use<40?52.6:71.3;
+return{s:M,x,l:use<15?0:use<20?1:2,h:`3-Monats-Mortalität ca. ${F(mo)} %${x?' (nach MELD-Na)':''}`,t:'<ul><li>MELD ≥15: Vorstellung im Transplantationszentrum zur Evaluation (EASL, AASLD).</li><li>Eurotransplant (Deutschland) allokiert nach labMELD ohne Natrium (= MELD oben).</li><li>Bei alkoholischer Hepatitis spricht MELD >20 für einen schweren Verlauf.</li></ul>Mortalitätsangaben aus der Wartelisten-Kohorte (Wiesner 2003).'}},
+src:'Kamath PS et al. Hepatology 2001;33:464–70. Wiesner R et al. Gastroenterology 2003;124:91–6. Kim WR et al. NEJM 2008;359:1018–26.'},
+
+{id:'bisap',cat:'gastro',n:'BISAP',d:'Akute Pankreatitis: Mortalitätsrisiko (erste 24 h)',kw:'pankreatitis',sum:1,
+f:[{k:'c',id:'b',l:'BUN >25 mg/dl (Harnstoff >53,5 mg/dl bzw. >8,9 mmol/l)',p:1},{k:'c',id:'i',l:'Bewusstseinsstörung (GCS <15)',p:1},
+{k:'c',id:'s',l:'SIRS (≥2 Kriterien)',p:1},{k:'c',id:'a',l:'Alter >60',p:1},{k:'c',id:'p',l:'Pleuraerguss in der Bildgebung',p:1}],
+r:s=>s<3?{l:0,h:s==0?'Mortalität <1 %':'Mortalität ca. 0,5–2 %',t:'Niedriges Risiko. Moderate, zielgerichtete Flüssigkeitstherapie (Ringer-Laktat bevorzugt), frühe orale Ernährung nach Verträglichkeit, Reevaluation nach 48–72 h (revidierte Atlanta-Klassifikation).'}
+:{l:2,h:'Erhöhtes Risiko für Organversagen und Tod (ca. 5–20 %)',t:'Engmaschiges Monitoring, IMC erwägen. Moderate, zielgerichtete Volumentherapie (aggressive Gabe vermeiden, WATERFALL), Organfunktionen überwachen, Reevaluation nach 48–72 h. Keine prophylaktischen Antibiotika (S3 Pankreatitis).'},
+src:'Wu BU et al. Gut 2008;57:1698–703. S3-Leitlinie Pankreatitis (DGVS) 2021. de-Madaria E et al. NEJM 2022 (WATERFALL).'},
+
+{id:'maddrey',cat:'gastro',n:'Maddrey DF',d:'Alkoholische Hepatitis: Steroidindikation',kw:'alkoholhepatitis steroide prednisolon discriminant',
+note:'Benötigt die Prothrombinzeit in Sekunden (nicht Quick %).',
+f:[{k:'n',id:'pt',l:'Prothrombinzeit Patient',u:[['s',1]]},{k:'n',id:'pc',l:'Prothrombinzeit Kontrolle',u:[['s',1]]},{k:'n',id:'bi',l:'Bilirubin',u:BI}],
+r:(s,v,g)=>{const p=g('pt'),c=g('pc'),b=g('bi');if([p,c,b].some(isNaN))return null;const d=4.6*(p-c)+b;
+return d>=32?{s:F(d),l:2,h:'Schwere alkoholische Hepatitis',t:'EASL 2018: Prednisolon 40 mg/d für 28 Tage erwägen, wenn keine Kontraindikation (unkontrollierte Infektion, GI-Blutung, AKI). Vorher Infektionsscreening. Lille-Score an Tag 7: ≥0,45 = Non-Response → Steroide absetzen. Ernährungstherapie, Alkoholabstinenz.'}
+:{s:F(d),l:0,h:'Keine schwere alkoholische Hepatitis',t:'Keine Steroidindikation. Supportive Therapie, Ernährung, Alkoholabstinenz.'}},
+src:'Maddrey WC et al. Gastroenterology 1978;75:193–9. EASL CPG alcohol-related liver disease. J Hepatol 2018.'},
+
+{id:'gahs',cat:'gastro',n:'Glasgow Alcoholic Hepatitis Score',d:'Prognose und Steroidnutzen bei alkoholischer Hepatitis',kw:'gahs alkoholhepatitis steroide',sum:1,
+f:[{k:'s',id:'a',l:'Alter',o:[['<50',1],['≥50',2]]},{k:'s',id:'w',l:'Leukozyten (/nl)',o:[['<15',1],['≥15',2]]},
+{k:'s',id:'u',l:'Harnstoff',o:[['<5 mmol/l (<30 mg/dl)',1],['≥5 mmol/l (≥30 mg/dl)',2]]},
+{k:'s',id:'i',l:'INR',o:[['<1,5',1],['1,5–2,0',2],['>2,0',3]]},
+{k:'s',id:'b',l:'Bilirubin',o:[['<7,3 mg/dl (<125 µmol/l)',1],['7,3–14,6 mg/dl (125–250 µmol/l)',2],['>14,6 mg/dl (>250 µmol/l)',3]]}],
+r:s=>s<9?{l:1,h:'28-Tage-Überleben ca. 87 %',t:'Bei Maddrey ≥32 und GAHS <9 zeigte sich in der Originalarbeit kein Überlebensvorteil durch Steroide.'}
+:{l:2,h:'28-Tage-Überleben ca. 46 %',t:'Bei Maddrey ≥32 und GAHS ≥9 verbesserten Steroide das Überleben (Forrest 2007). Kontraindikationen beachten, Lille-Score an Tag 7.'},
+src:'Forrest EH et al. Gut 2005;54:1174–9. Forrest EH et al. Gut 2007;56:1743–6.'},
+
+{id:'fib4',cat:'gastro',n:'FIB-4',d:'Nicht-invasive Fibroseabschätzung',kw:'fibrose masld nafld leber steatose',
+f:[{k:'n',id:'a',l:'Alter',u:[['Jahre',1]]},{k:'n',id:'ast',l:'GOT (AST)',u:[['U/l',1]]},{k:'n',id:'alt',l:'GPT (ALT)',u:[['U/l',1]]},{k:'n',id:'pl',l:'Thrombozyten',u:[['/nl',1]]}],
+r:(s,v,g)=>{const a=g('a'),b=g('ast'),c=g('alt'),p=g('pl');if([a,b,c,p].some(isNaN)||p<=0||c<=0)return null;const f=a*b/(p*Math.sqrt(c)),lo=a>=65?2:1.3;
+const x=a<35?'Unter 35 Jahren nicht validiert.':a>=65?'Ab 65 J. unterer Grenzwert 2,0.':'';
+return f<lo?{s:F(f,2),x,l:0,h:'Fortgeschrittene Fibrose unwahrscheinlich',t:'EASL 2021 / EASL-EASD-EASO 2024: Hoher negativer Vorhersagewert. Bei Risikofaktoren (z. B. Diabetes, metabolisches Syndrom) Kontrolle in 1–3 Jahren.'}
+:f<=2.67?{s:F(f,2),x,l:1,h:'Unklarer Bereich',t:'Zweiter Test: Elastografie (VCTE) oder ELF-Test. VCTE ≥8 kPa → hepatologische Abklärung.'}
+:{s:F(f,2),x,l:2,h:'Fortgeschrittene Fibrose wahrscheinlich',t:'Elastografie und hepatologische Vorstellung.'}},
+src:'Sterling RK et al. Hepatology 2006;43:1317–25. EASL CPG non-invasive tests 2021. EASL-EASD-EASO CPG MASLD 2024.'},
+
+/* ---------- NEPHRO ---------- */
+{id:'natrium',cat:'nephro',n:'Natriumänderung durch Infusion',d:'Adrogué-Madias: erwarteter Na-Anstieg durch NaCl, Ringer & Co.',kw:'natrium hyponatriämie hypernatriämie adrogue madias nacl ringer infusion',
+f:[{k:'n',id:'na',l:'Serum-Natrium',u:[['mmol/l',1]]},{k:'n',id:'wt',l:'Körpergewicht',u:[['kg',1]]},
+{k:'s',id:'pop',l:'Patient (Gesamtkörperwasser)',o:[['Mann <65 J. (60 %)',0.6],['Frau <65 J. (50 %)',0.5],['Mann ≥65 J. (50 %)',0.5],['Frau ≥65 J. (45 %)',0.45],['Kind (60 %)',0.6]]},
+{k:'s',id:'inf',l:'Infusionslösung',o:[['NaCl 0,9 % (Na 154)',[154,0]],['NaCl 3 % (Na 513)',[513,0]],['NaCl 0,45 % (Na 77)',[77,0]],['Ringer-Laktat (Na 131, K 5,4)',[131,5.4]],['Ringer-Lösung (Na 147, K 4)',[147,4]],['Balanciert, z. B. Sterofundin ISO (Na 145, K 4)',[145,4]],['Glucose 5 % (Na 0)',[0,0]],['Eigene Lösung',null]]},
+{k:'n',id:'cna',l:'Natrium der Lösung',u:[['mmol/l',1]],when:v=>v.inf==7},
+{k:'n',id:'ck',l:'Kalium der Lösung (optional)',u:[['mmol/l',1]],when:v=>v.inf==7},
+{k:'n',id:'vol',l:'Infusionsvolumen',u:[['ml',1]],dv:'1000'},
+{k:'n',id:'tg',l:'Gewünschte Änderung (optional)',u:[['mmol/l',1]],h:'z. B. 6 für +6 mmol/l oder −8 bei Hypernatriämie'}],
+r:(s,v,g,o)=>{const na=g('na'),wt=g('wt'),V=g('vol')/1000,fac=o('pop'),sol=o('inf');let ci,ck;
+if(sol){[ci,ck]=sol}else{ci=g('cna');ck=g('ck');if(isNaN(ck))ck=0}
+if([na,wt,V,ci].some(isNaN)||V<=0||wt<=0)return null;
+const tbw=wt*fac,C=ci+ck,d1=(C-na)/(tbw+1),d=(C-na)*V/(tbw+V);
+let x=`Pro 1 l: ${SG(d1)} mmol/l · Körperwasser ${F(tbw)} l`;const tg=g('tg');
+if(!isNaN(tg)&&tg!=0){const den=C-na-tg,Vn=tg*tbw/den;x+=(den!=0&&Vn>0)?` · Für ${SG(tg)} mmol/l: ca. ${F(Vn*1000,0)} ml`:' · Ziel mit dieser Lösung nicht erreichbar'}
+const ad=Math.abs(d);let t='';
+if(na<135)t='<b>Hyponatriämie</b> (europäische Leitlinie 2014, US-Expertenpanel 2013):<ul><li>Maximal +10 mmol/l in den ersten 24 h, danach +8 mmol/l pro 24 h.</li><li>Hohes ODS-Risiko (Na ≤105, Alkohol, Mangelernährung, Hypokaliämie, Zirrhose): maximal +8 mmol/l in 24 h.</li><li>Schwer symptomatisch: 150 ml NaCl 3 % über 20 min i.v., bis zu 2× wiederholen; Ziel +5 mmol/l in der ersten Stunde.</li><li>Bei SIADH kann NaCl 0,9 % das Na sogar senken, wenn die Urinosmolalität über ca. 300 mosmol/kg liegt.</li></ul>';
+else if(na>145)t='<b>Hypernatriämie</b>: Bei chronischer Hypernatriämie (>48 h) Senkung um maximal ca. 10–12 mmol/l pro 24 h (≤0,5 mmol/l/h). Akute Hypernatriämie (<48 h) darf schneller korrigiert werden.';
+t+='<p><b>Grenzen der Formel:</b> Laufende Verluste (Urin, Diarrhö) und eine einsetzende Wasserdiurese – etwa nach Volumenausgleich bei Hypovolämie, Absetzen von Thiaziden oder Desmopressin – werden nicht berücksichtigt. Gefahr der Überkorrektur: Natrium alle 2–4 h kontrollieren.</p>';
+return{s:SG(d),u:'mmol/l',x,l:ad>10?2:ad>8?1:0,h:`Natrium danach ≈ ${F(na+d)} mmol/l${ad>10?' – Achtung: Änderung >10 mmol/l':''}`,t}},
+src:'Adrogué HJ, Madias NE. Hyponatremia. NEJM 2000;342:1581–9. Spasovski G et al. Eur J Endocrinol 2014;170:G1–47. Verbalis JG et al. Am J Med 2013;126:S1–42.'},
+
+{id:'bunkrea',cat:'nephro',n:'Harnstoff- bzw. BUN-Kreatinin-Quotient',d:'Prärenal oder renal? Hinweis auf obere GI-Blutung',kw:'bun harnstoff kreatinin quotient ratio prärenal',
+f:[{k:'n',id:'u',l:'Harnstoff / BUN',u:[['Harnstoff mg/dl',0.467],['BUN mg/dl',1],['Harnstoff mmol/l',2.801]]},{k:'n',id:'cr',l:'Kreatinin',u:CR}],
+r:(s,v,g)=>{const b=g('u'),c=g('cr');if(isNaN(b)||isNaN(c)||c<=0)return null;const q=b/c,si=(b/2.801)/(c*88.4)*1000;const x=`Harnstoff(mmol/l)/Krea(µmol/l) × 1000 = ${F(si,0)}`;
+return q>20?{s:F(q,1),u:'BUN/Krea',x,l:1,h:'Erhöht – prärenale Konstellation',t:'DD: Hypovolämie, Herzinsuffizienz, <b>obere GI-Blutung</b> (Quotient >30 spricht eher für eine obere Blutungsquelle), Katabolie, Steroide, hohe Eiweißzufuhr. <br>Der Quotient trennt prärenal und renal nur unzuverlässig – FENa bzw. FEUrea ergänzen.'}
+:q>=10?{s:F(q,1),u:'BUN/Krea',x,l:0,h:'Normal (10–20)',t:'Normal oder intrarenale Ursache (z. B. ATN). FENa/FEUrea zur Differenzierung.'}
+:{s:F(q,1),u:'BUN/Krea',x,l:1,h:'Erniedrigt (<10)',t:'DD: Leberinsuffizienz, Mangelernährung bzw. eiweißarme Kost, Rhabdomyolyse, SIADH, Dialyse.'}},
+src:'Srygley FD et al. JAMA 2012;307:1072–9 (BUN/Krea >30 bei oberer GI-Blutung). Uchino S et al. Crit Care 2012;16:R154.'},
+
+{id:'egfr',cat:'nephro',n:'eGFR (CKD-EPI 2021)',d:'Geschätzte GFR ohne Ethnie-Faktor',kw:'gfr niere kreatinin ckd kdigo niereninsuffizienz',
+f:[{k:'n',id:'cr',l:'Kreatinin',u:CR},{k:'n',id:'a',l:'Alter',u:[['Jahre',1]]},{k:'s',id:'sx',l:'Geschlecht',o:[['Männlich',0],['Weiblich',1]]}],
+r:(s,v,g,o)=>{const c=g('cr'),a=g('a'),w=o('sx');if(isNaN(c)||isNaN(a)||c<=0)return null;const k=w?0.7:0.9,al=w?-0.241:-0.302;
+const e=142*Math.min(c/k,1)**al*Math.max(c/k,1)**-1.2*0.9938**a*(w?1.012:1);
+const st=e>=90?'G1':e>=60?'G2':e>=45?'G3a':e>=30?'G3b':e>=15?'G4':'G5';
+return{s:F(e,0),u:'ml/min/1,73 m²',l:e>=60?0:e>=30?1:2,h:`KDIGO-Stadium ${st}`,t:'KDIGO 2024: <ul><li>CKD erst bei Persistenz >3 Monate; zur vollständigen Einteilung Albuminurie (UACR) bestimmen.</li><li>Nephrologische Vorstellung bei eGFR <30, raschem Abfall oder UACR ≥300 mg/g.</li><li>Medikamente an die Nierenfunktion anpassen.</li></ul>Nicht valide bei akutem Nierenversagen (kein Steady State) und extremer Muskelmasse.'}},
+src:'Inker LA et al. NEJM 2021;385:1737–49. KDIGO 2024 Clinical Practice Guideline for CKD.'},
+
+{id:'cg',cat:'nephro',n:'Cockcroft-Gault',d:'Kreatinin-Clearance für Medikamentendosierung',kw:'clearance doak dosierung niere crcl',
+f:[{k:'n',id:'a',l:'Alter',u:[['Jahre',1]]},{k:'n',id:'w',l:'Körpergewicht',u:[['kg',1]]},{k:'n',id:'cr',l:'Kreatinin',u:CR},{k:'s',id:'sx',l:'Geschlecht',o:[['Männlich',0],['Weiblich',1]]}],
+r:(s,v,g,o)=>{const a=g('a'),w=g('w'),c=g('cr');if([a,w,c].some(isNaN)||c<=0)return null;const cl=(140-a)*w/(72*c)*(o('sx')?0.85:1);
+return{s:F(cl,0),u:'ml/min',l:cl>=60?0:cl>=30?1:2,h:cl>=60?'Keine relevante Einschränkung':cl>=30?'Mäßig eingeschränkt':cl>=15?'Hochgradig eingeschränkt':'Nierenversagen',t:'Referenz vieler Fachinformationen, z. B. DOAK: Dabigatran kontraindiziert bei CrCl <30 ml/min; Rivaroxaban, Apixaban und Edoxaban bei <15 ml/min nicht empfohlen (Dosisreduktion je nach Präparat beachten). <br>Bei Adipositas ideales oder adjustiertes Gewicht erwägen; bei Kachexie und geringer Muskelmasse wird die Clearance überschätzt.'}},
+src:'Cockcroft DW, Gault MH. Nephron 1976;16:31–41.'},
+
+{id:'ag',cat:'nephro',n:'Anionenlücke',d:'Mit Albuminkorrektur und Delta-Ratio',kw:'azidose anion gap metabolisch bga',
+f:[{k:'n',id:'na',l:'Natrium',u:[['mmol/l',1]]},{k:'n',id:'cl',l:'Chlorid',u:[['mmol/l',1]]},{k:'n',id:'hc',l:'Bikarbonat',u:[['mmol/l',1]]},{k:'n',id:'al',l:'Albumin (optional)',u:AL}],
+r:(s,v,g)=>{const n=g('na'),c=g('cl'),h=g('hc'),a=g('al');if([n,c,h].some(isNaN))return null;const ag=n-c-h,co=isNaN(a)?ag:ag+0.25*(40-a);
+let x=isNaN(a)?'Ohne Albuminkorrektur':`Unkorrigiert: ${F(ag)} mmol/l`;let dd='';
+if(h<24&&co>12){const r=(co-12)/(24-h);x+=` · Delta-Ratio ${F(r,2)}`;dd=r<0.4?'Delta-Ratio <0,4: überwiegend hyperchlorämische (normale AG) Azidose.':r<0.8?'Delta-Ratio 0,4–0,8: kombinierte Azidose mit erhöhter und normaler AG.':r<=2?'Delta-Ratio 0,8–2: reine Azidose mit erhöhter Anionenlücke.':'Delta-Ratio >2: zusätzlich metabolische Alkalose oder vorbestehend erhöhtes Bikarbonat (chron. respiratorische Azidose).'}
+return co>12?{s:F(co),u:'mmol/l',x,l:co>20?2:1,h:'Erhöhte Anionenlücke',t:'DD (GOLDMARK): Glykole, Oxoprolin (Paracetamol), L-Laktat, D-Laktat, Methanol, Aspirin, Niereninsuffizienz, Ketoazidose. '+dd+' Normbereich laborabhängig (ca. 8–12 mmol/l ohne Kalium).'}
+:{s:F(co),u:'mmol/l',x,l:0,h:'Normale Anionenlücke',t:'Bei metabolischer Azidose: hyperchlorämisch – DD Diarrhö, renal-tubuläre Azidose, NaCl-Infusion, Ureterosigmoidostomie. Urin-Anionenlücke zur Differenzierung (renal vs. gastrointestinal).'}},
+src:'Kraut JA, Madias NE. CJASN 2007;2:162–74. Figge J et al. Crit Care Med 1998;26:1807–10. Mehta AN et al. Lancet 2008;372:892 (GOLDMARK).'},
+
+{id:'cakorr',cat:'nephro',n:'Korrigiertes Calcium',d:'Albuminkorrigiertes Gesamtcalcium',kw:'calcium kalzium albumin hyperkalzämie hypokalzämie',
+f:[{k:'n',id:'ca',l:'Gesamtcalcium',u:[['mmol/l',1],['mg/dl',0.2495]]},{k:'n',id:'al',l:'Albumin',u:AL}],
+r:(s,v,g)=>{const c=g('ca'),a=g('al');if(isNaN(c)||isNaN(a))return null;const k=c+0.02*(40-a);const x=`= ${F(k/0.2495)} mg/dl`;
+const t=' Korrekturformeln sind ungenau – besonders bei Hypoalbuminämie, Niereninsuffizienz und Intensivpatienten. Im Zweifel ionisiertes Calcium (BGA) messen.';
+return k>3.5?{s:F(k,2),u:'mmol/l',x,l:2,h:'Hyperkalzämische Krise möglich',t:'Volumentherapie mit NaCl 0,9 %, Bisphosphonat (z. B. Zoledronat; bei Niereninsuffizienz Denosumab erwägen), Calcitonin für den raschen Effekt, Ursachenklärung (PTH, PTHrP, Malignom).'+t}
+:k>2.6?{s:F(k,2),u:'mmol/l',x,l:1,h:'Hyperkalzämie',t:'Ursachenklärung: PTH, PTHrP, Vitamin D, Malignom, Medikamente (Thiazide, Lithium).'+t}
+:k<2.2?{s:F(k,2),u:'mmol/l',x,l:1,h:'Hypokalzämie',t:'Ionisiertes Calcium prüfen, Magnesium und PTH bestimmen. Symptomatisch (Tetanie, QT-Verlängerung): Calciumglukonat i.v.'+t}
+:{s:F(k,2),u:'mmol/l',x,l:0,h:'Normbereich (ca. 2,2–2,6 mmol/l)',t:'Referenzbereich laborabhängig.'+t}},
+src:'Payne RB et al. BMJ 1973;4:643–6.'},
+
+{id:'nakorr',cat:'nephro',n:'Korrigiertes Natrium bei Hyperglykämie',d:'Katz- und Hillier-Korrektur',kw:'natrium glukose hyperglykämie dka hhs pseudohyponatriämie',
+f:[{k:'n',id:'na',l:'Gemessenes Natrium',u:[['mmol/l',1]]},{k:'n',id:'gl',l:'Glukose',u:GL}],
+r:(s,v,g)=>{const n=g('na'),gl=g('gl');if(isNaN(n)||isNaN(gl))return null;const hi=n+0.024*(gl-100),ka=n+0.016*(gl-100);
+return{s:F(hi),u:'mmol/l',x:`Hillier (2,4/100 mg/dl) · Katz (1,6): ${F(ka)} mmol/l`,l:hi<135||hi>145?1:0,h:hi<135?'Echte hypotone Hyponatriämie':hi>145?'Korrigiert hypernatriäm – freies Wasserdefizit':'Korrigiert normonatriäm',
+t:'Hyperglykämie senkt das gemessene Natrium durch Wasserverschiebung aus den Zellen (Translokation). Steigt das korrigierte Na unter Insulin und Volumen (DKA/HHS), engmaschig kontrollieren. JBDS-HHS: Abfall der Osmolalität 3–8 mosmol/kg/h anstreben.'}},
+src:'Katz MA. NEJM 1973;289:843–4. Hillier TA et al. Am J Med 1999;106:399–403. JBDS Guideline HHS 2022.'},
+
+{id:'osmo',cat:'nephro',n:'Serumosmolalität & osmotische Lücke',d:'Berechnete Osmolalität, Hinweis auf toxische Alkohole',kw:'osmolalität osmolarität osmotische lücke methanol ethylenglykol intoxikation',
+f:[{k:'n',id:'na',l:'Natrium',u:[['mmol/l',1]]},{k:'n',id:'gl',l:'Glukose',u:GL},{k:'n',id:'u',l:'Harnstoff',u:[['mg/dl',1],['mmol/l',6.006],['BUN mg/dl',2.14]]},
+{k:'n',id:'et',l:'Ethanol (optional)',u:[['mg/dl',1],['mmol/l',4.607]]},{k:'n',id:'me',l:'Gemessene Osmolalität (optional)',u:[['mosmol/kg',1]]}],
+r:(s,v,g)=>{const n=g('na'),gl=g('gl'),u=g('u');if([n,gl,u].some(isNaN))return null;let e=g('et');if(isNaN(e))e=0;const c=2*n+gl/18.016+u/6.006+e/4.607,m=g('me');
+if(isNaN(m))return{s:F(c,0),u:'mosmol/kg',l:c>300||c<275?1:0,h:c<275?'Erniedrigt':c>300?'Erhöht':'Normbereich (ca. 275–295)',t:'Gemessene Osmolalität eingeben, um die osmotische Lücke zu berechnen.'};
+const gap=m-c;return{s:F(gap,0),u:'Lücke',x:`Berechnet ${F(c,0)} · gemessen ${F(m,0)} mosmol/kg`,l:gap>20?2:gap>10?1:0,h:gap>10?'Osmotische Lücke erhöht':'Osmotische Lücke normal (≤10)',
+t:gap>10?'An toxische Alkohole denken (Methanol, Ethylenglykol, Isopropanol), außerdem Mannitol, Glycin, Ketoazidose, Laktatazidose. Mit Anionenlücke kombinieren; bei Verdacht Fomepizol und Dialyse mit der Giftinformation besprechen.':'Eine normale Lücke schließt eine späte Intoxikation (Alkohol bereits zu Säuren metabolisiert) nicht aus – dann ist die Anionenlücke hoch.'}},
+src:'Kraut JA, Xing SX. Am J Kidney Dis 2011;58:480–4.'},
+
+{id:'fena',cat:'nephro',n:'FENa / FEUrea',d:'Fraktionelle Natrium- und Harnstoffexkretion',kw:'fena feurea akutes nierenversagen aki prärenal',
+f:[{k:'n',id:'pn',l:'Serum-Natrium',u:[['mmol/l',1]]},{k:'n',id:'un',l:'Urin-Natrium',u:[['mmol/l',1]]},
+{k:'n',id:'pc',l:'Serum-Kreatinin',u:CR},{k:'n',id:'uc',l:'Urin-Kreatinin',u:[['mg/dl',1],['µmol/l',1/88.4],['mmol/l',11.312]]},
+{k:'n',id:'pu',l:'Serum-Harnstoff (optional, für FEUrea)',u:[['mg/dl',1],['mmol/l',6.006]]},{k:'n',id:'uu',l:'Urin-Harnstoff (optional)',u:[['mg/dl',1],['mmol/l',6.006]]}],
+r:(s,v,g)=>{const pn=g('pn'),un=g('un'),pc=g('pc'),uc=g('uc');if([pn,un,pc,uc].some(isNaN)||pn<=0||uc<=0)return null;const fe=un*pc/(pn*uc)*100;
+const pu=g('pu'),uu=g('uu');let x='',fu=NaN;if(!isNaN(pu)&&!isNaN(uu)&&pu>0){fu=uu*pc/(pu*uc)*100;x=`FEUrea: ${F(fu)} % (${fu<35?'prärenal':fu>50?'renal':'unklar'})`}
+return{s:F(fe,2),u:'%',x,l:fe<1?1:fe>2?2:1,h:fe<1?'Prärenale Konstellation wahrscheinlich':fe>2?'Intrinsisch renal (z. B. ATN) wahrscheinlich':'Grauzone (1–2 %)',
+t:'FENa <1 %: prärenal – aber auch bei Kontrastmittel, Rhabdomyolyse, früher Obstruktion oder Glomerulonephritis möglich. FENa >2 %: tubuläre Schädigung. <br><b>Unter Diuretika</b> ist FENa unzuverlässig → FEUrea nutzen: <35 % prärenal, >50 % renal.'}},
+src:'Espinel CH. JAMA 1976;236:579–81. Carvounis CP et al. Kidney Int 2002;62:2223–9.'},
+
+/* ---------- NEURO / ALLG ---------- */
+{id:'gcs',cat:'neuro',n:'Glasgow Coma Scale',d:'Bewusstseinslage',kw:'gcs koma bewusstsein glasgow',sum:1,
+f:[{k:'s',id:'e',l:'Augen öffnen',o:[['spontan',4],['auf Ansprache',3],['auf Schmerzreiz',2],['keine Reaktion',1]]},
+{k:'s',id:'v',l:'Verbale Reaktion',o:[['orientiert',5],['verwirrt',4],['inadäquate Wörter',3],['unverständliche Laute',2],['keine',1]]},
+{k:'s',id:'m',l:'Motorische Reaktion',o:[['befolgt Aufforderungen',6],['gezielte Abwehr',5],['ungezielte Abwehr / Wegziehen',4],['Beugesynergismen',3],['Strecksynergismen',2],['keine',1]]}],
+r:(s,v,g,o)=>{const x=`E${o('e')} V${o('v')} M${o('m')}`;return s>=13?{l:0,x,h:'Leichte oder keine Bewusstseinsstörung',t:'Verlauf dokumentieren; Ursachen bei neuer Störung abklären (Blutzucker!).'}
+:s>=9?{l:1,x,h:'Mittelschwere Bewusstseinsstörung',t:'Engmaschige Überwachung, Ursachenabklärung (Blutzucker, cCT, Intoxikation, Infektion, Elektrolyte).'}
+:{l:2,x,h:'Schwere Bewusstseinsstörung',t:'GCS ≤8: Schutzreflexe gefährdet → Atemwegssicherung (Intubation) erwägen. Notfallmäßige Ursachenabklärung (Blutzucker, cCT, Intoxikation).'}},
+src:'Teasdale G, Jennett B. Lancet 1974;2:81–4.'},
+
+{id:'abcd2',cat:'neuro',n:'ABCD²',d:'Schlaganfallrisiko nach TIA',kw:'tia schlaganfall stroke',sum:1,
+f:[{k:'s',id:'a',l:'Alter',o:[['<60',0],['≥60',1]]},{k:'c',id:'b',l:'RR ≥140/90 mmHg bei Erstvorstellung',p:1},
+{k:'s',id:'c',l:'Klinik',o:[['Andere Symptome',0],['Sprachstörung ohne Schwäche',1],['Einseitige Schwäche',2]]},
+{k:'s',id:'d',l:'Dauer',o:[['<10 min',0],['10–59 min',1],['≥60 min',2]]},{k:'c',id:'dm',l:'Diabetes mellitus',p:1}],
+r:s=>{const R=s<=3?'1,0':s<=5?'4,1':'8,1';return{l:s<=3?0:s<=5?1:2,h:`2-Tages-Schlaganfallrisiko ca. ${R} %`,t:'Wichtig: Aktuelle Leitlinien raten davon ab, die Dringlichkeit allein am ABCD² festzumachen – auch Patienten mit niedrigem Score haben relevante Befunde (z. B. Karotisstenose, Vorhofflimmern). Jede TIA umgehend abklären: Bildgebung inkl. Gefäßdarstellung, EKG-Monitoring, idealerweise auf einer Stroke Unit.'}},
+src:'Johnston SC et al. Lancet 2007;369:283–92. Amarenco P et al. NEJM 2016;374:1533–42.'},
+
+{id:'padua',cat:'neuro',n:'Padua Prediction Score',d:'VTE-Risiko internistischer Patienten',kw:'thromboseprophylaxe vte nmh heparin',sum:1,
+f:[{k:'c',id:'ca',l:'Aktive Krebserkrankung',p:3},{k:'c',id:'pv',l:'Frühere VTE (ohne oberflächliche Thrombophlebitis)',p:3},
+{k:'c',id:'mo',l:'Eingeschränkte Mobilität (≥3 Tage)',p:3},{k:'c',id:'th',l:'Bekannte Thrombophilie',p:3},
+{k:'c',id:'tr',l:'Trauma oder OP in den letzten 4 Wochen',p:2},{k:'c',id:'a',l:'Alter ≥70',p:1},
+{k:'c',id:'hi',l:'Herz- oder Lungeninsuffizienz',p:1},{k:'c',id:'mi',l:'Akuter Myokardinfarkt oder ischämischer Schlaganfall',p:1},
+{k:'c',id:'in',l:'Akute Infektion oder rheumatologische Erkrankung',p:1},{k:'c',id:'bmi',l:'Adipositas (BMI ≥30)',p:1},{k:'c',id:'ho',l:'Laufende Hormontherapie',p:1}],
+r:s=>s>=4?{l:2,h:'Hohes VTE-Risiko (ohne Prophylaxe ca. 11 %)',t:'Medikamentöse Thromboseprophylaxe (z. B. NMH) empfohlen, sofern kein erhöhtes Blutungsrisiko – dann mechanische Prophylaxe. Frühmobilisation.'}
+:{l:0,h:'Niedriges VTE-Risiko (ca. 0,3 %)',t:'Keine medikamentöse Prophylaxe erforderlich. Frühmobilisation.'},
+src:'Barbar S et al. J Thromb Haemost 2010;8:2450–7. AWMF S3-Leitlinie Prophylaxe der VTE.'},
+
+{id:'cfs',cat:'neuro',n:'Clinical Frailty Scale',d:'Gebrechlichkeit (Zustand 2 Wochen vor Erkrankung)',kw:'frailty gebrechlichkeit geriatrie rockwood cfs',sum:1,
+f:[{k:'s',id:'c',l:'Zustand vor der akuten Erkrankung',o:[['Sehr fit – aktiv, trainiert regelmäßig',1],['Fit – keine aktive Erkrankung, gelegentlich aktiv',2],['Kommt gut zurecht – Erkrankungen gut kontrolliert',3],['Sehr leicht gebrechlich – verlangsamt, ermüdet rasch, aber selbstständig',4],['Leicht gebrechlich – Hilfe bei komplexen Alltagsaufgaben (Finanzen, Einkauf)',5],['Mäßig gebrechlich – Hilfe im Haushalt und bei Treppen, beim Baden',6],['Schwer gebrechlich – vollständig auf Hilfe bei der Körperpflege angewiesen',7],['Sehr schwer gebrechlich – vollständig abhängig, nähert sich dem Lebensende',8],['Terminal erkrankt – Lebenserwartung <6 Monate',9]]}],
+r:s=>s<=3?{l:0,h:'Nicht gebrechlich',t:'Keine frailty-bedingte Einschränkung der Therapieoptionen.'}
+:s==4?{l:1,h:'Sehr leicht gebrechlich',t:'Erhöhtes Risiko für Komplikationen; Funktionsstatus im Verlauf beobachten.'}
+:s<=6?{l:1,h:'Leicht bis mäßig gebrechlich',t:'Geriatrisches Assessment erwägen; erhöhtes Risiko für Delir, Komplikationen und Mortalität. In die Therapiezielplanung einbeziehen.'}
+:{l:2,h:'Schwer gebrechlich',t:'Hohes Risiko für Mortalität und Pflegebedürftigkeit. Therapieziele (z. B. Intensivtherapie, Reanimation) mit Patient und Angehörigen besprechen – der Score ersetzt keine individuelle Entscheidung.'},
+note:'Nicht validiert bei <65 Jahren und bei stabiler, isolierter Behinderung.',
+src:'Rockwood K et al. CMAJ 2005;173:489–95. Rockwood K, Theou O. Can Geriatr J 2020 (CFS 2.0).'}
+];
+/*END*/
+
+/* ---------- engine ---------- */
+const $=s=>document.querySelector(s),app=$('#app'),hd=$('#hd');
+let S={v:{},u:{},q:'',cat:'all'};
+let fav=[];try{fav=JSON.parse(localStorage.getItem('scoreFav')||'[]')}catch(e){}
+const saveFav=()=>{try{localStorage.setItem('scoreFav',JSON.stringify(fav))}catch(e){}};
+const byId=Object.fromEntries(C.map(c=>[c.id,c]));
+function val(c){if(!S.v[c.id]){const o={};c.f.forEach(f=>o[f.id]=f.k=='c'?false:f.k=='s'?0:(f.dv||''));S.v[c.id]=o}if(!S.u[c.id])S.u[c.id]={};return S.v[c.id]}
+function unit(c,f){return f.u?f.u[S.u[c.id]?.[f.id]||0]:null}
+function num(c,id){const f=c.f.find(x=>x.id==id),raw=String(S.v[c.id][id]??'').replace(',','.').trim();if(raw==='')return NaN;const n=parseFloat(raw);if(isNaN(n))return NaN;const u=unit(c,f);return u?n*u[1]:n}
+function run(c){const v=val(c);let s=0;if(c.sum)c.f.forEach(f=>{if(f.np)return;if(f.k=='c'&&v[f.id])s+=f.p;if(f.k=='s')s+=f.o[v[f.id]][1]});
+const o=id=>{const f=c.f.find(x=>x.id==id);return f.o[v[id]][1]};const r=c.r(s,v,id=>num(c,id),o);if(r&&r.s===undefined)r.s=F(s);return r}
+
+const isFav=id=>fav.includes(id);
+function chips(){const L=[['all','Alle'],['fav','★ Favoriten'],...Object.entries(CATS).map(([k,n])=>[k,n.split(' ')[0]])];
+$('#chips').innerHTML=L.map(([k,n])=>`<button data-cat="${k}" aria-pressed="${S.cat==k}">${n}</button>`).join('')}
+function list(){hd.hidden=false;chips();$('#q').value=S.q;
+$('#cnt').textContent=`${C.length} Scores und Formeln – mit Konsequenz nach Leitlinie`;
+const q=S.q.toLowerCase().trim();
+const hit=c=>(!q||(c.n+' '+c.d+' '+(c.kw||'')).toLowerCase().includes(q))&&(S.cat=='all'||(S.cat=='fav'?isFav(c.id):c.cat==S.cat));
+let h='';for(const k in CATS){const it=C.filter(c=>c.cat==k&&hit(c));if(!it.length)continue;
+h+=`<section class="grp"><h2>${CATS[k]}</h2>${it.map(c=>`<div class="it"><a href="#${c.id}"><b>${c.n}</b><span>${c.d}</span></a><button class="star" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="Favorit">${isFav(c.id)?'★':'☆'}</button></div>`).join('')}</section>`}
+app.innerHTML=(h||`<p class="empty">${S.cat=='fav'&&!q?'Noch keine Favoriten – tippe auf ☆ neben einem Score.':'Kein Treffer.'}</p>`)+
+`<p class="foot">Hilfsmittel für die klinische Entscheidung, ersetzt keine ärztliche Beurteilung. Konsequenzen nach Leitlinien bzw. Originalpublikationen (Stand bis 2024/25) – lokale SOPs und aktuelle Leitlinien gehen vor. Eingaben werden nicht gespeichert. <span id="off"></span></p>`;offState()}
+
+function fh(c,f){const v=S.v[c.id][f.id],id=`f_${c.id}_${f.id}`;
+if(f.k=='c')return`<button type="button" class="ck" data-f="${f.id}" id="${id}" aria-pressed="${!!v}"><span class="bx"></span><span class="lb">${f.l}</span><span class="pt">${f.p>0?'+':'−'}${F(Math.abs(f.p))}</span></button>`;
+if(f.k=='s')return`<fieldset class="sg" id="${id}"><legend>${f.l}</legend><div class="ops">${f.o.map((o,i)=>`<button type="button" class="op" data-f="${f.id}" data-i="${i}" aria-pressed="${v==i}"><span>${o[0]}</span>${c.sum&&!f.np&&typeof o[1]=='number'&&c.id!='cfs'?`<i>${o[1]>0?'+':o[1]<0?'−':''}${Math.abs(o[1])}</i>`:''}</button>`).join('')}</div></fieldset>`;
+const u=unit(c,f);return`<label class="nf" id="w_${id}"><span>${f.l}</span><span class="nr"><input class="num" id="${id}" data-f="${f.id}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${v}">${u?`<button type="button" class="un" data-u="${f.id}" ${f.u.length<2?'disabled':''}>${u[0]}</button>`:''}</span>${f.h?`<small>${f.h}</small>`:''}</label>`}
+
+function detail(c){hd.hidden=true;val(c);
+app.innerHTML=`<div class="top"><a href="#" class="back">‹ Alle Scores</a><button class="star" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="Favorit">${isFav(c.id)?'★':'☆'}</button></div>
+<div class="dh"><small>${CATS[c.cat]}</small><h1>${c.n}</h1><p>${c.d}</p>${c.note?`<p class="note">${c.note}</p>`:''}</div>
+<form class="fl" id="fm" onsubmit="return false">${c.f.map(f=>fh(c,f)).join('')}</form>
+<div class="res" id="res"></div>
+<section class="cons" id="cons"><h2>Konsequenz</h2><div id="ct"></div></section>
+<p class="src"><b>Quelle:</b> ${c.src}</p>
+<div class="act"><button type="button" id="reset">Zurücksetzen</button></div>`;
+upd(c)}
+
+let last=null;
+function upd(c){const v=S.v[c.id];
+c.f.forEach(f=>{if(!f.when)return;const el=document.getElementById(f.k=='n'?`w_f_${c.id}_${f.id}`:`f_${c.id}_${f.id}`);if(el)el.hidden=!f.when(v)});
+const r=run(c);last=r;const res=$('#res'),cons=$('#cons');
+if(!r){res.style.removeProperty('--c');cons.style.removeProperty('--c');res.innerHTML=`<div class="big">–</div><div class="hd">Werte eingeben<span>Pflichtfelder ausfüllen</span></div>`;$('#ct').innerHTML='<p>Das Ergebnis erscheint, sobald alle nötigen Werte eingetragen sind.</p>';return}
+const col=`var(--l${r.l})`;res.style.setProperty('--c',col);cons.style.setProperty('--c',col);
+res.innerHTML=`<div class="big">${r.s}${r.u?`<small>${r.u}</small>`:''}</div><div class="hd">${r.h}${r.x?`<span>${r.x}</span>`:''}</div><button type="button" class="cp" id="copy">Kopieren</button>`;
+$('#ct').innerHTML=`<p>${r.t}</p>`}
+
+function cur(){return byId[location.hash.slice(1)]}
+function route(){const c=cur();if(c)detail(c);else list();window.scrollTo(0,0)}
+
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+if(t.dataset.cat){S.cat=t.dataset.cat;list();return}
+if(t.dataset.fav){const id=t.dataset.fav;fav=isFav(id)?fav.filter(x=>x!=id):[...fav,id];saveFav();t.setAttribute('aria-pressed',isFav(id));t.textContent=isFav(id)?'★':'☆';if(!cur()&&S.cat=='fav')list();return}
+const c=cur();if(!c)return;const v=S.v[c.id];
+if(t.classList.contains('ck')){v[t.dataset.f]=!v[t.dataset.f];t.setAttribute('aria-pressed',v[t.dataset.f]);upd(c);return}
+if(t.classList.contains('op')){const f=t.dataset.f;v[f]=+t.dataset.i;t.parentNode.querySelectorAll('.op').forEach(b=>b.setAttribute('aria-pressed',b===t));upd(c);return}
+if(t.dataset.u){const f=c.f.find(x=>x.id==t.dataset.u),i0=S.u[c.id][f.id]||0,i1=(i0+1)%f.u.length,n=num(c,f.id);S.u[c.id][f.id]=i1;
+if(!isNaN(n)){const nv=n/f.u[i1][1];v[f.id]=String(+nv.toPrecision(4)).replace('.',',');document.getElementById(`f_${c.id}_${f.id}`).value=v[f.id]}
+t.textContent=f.u[i1][0];upd(c);return}
+if(t.id=='reset'){delete S.v[c.id];delete S.u[c.id];detail(c);return}
+if(t.id=='copy'&&last){const txt=`${c.n}: ${last.s}${last.u?' '+last.u:''} – ${last.h}${last.x?' ('+last.x+')':''}`;
+try{navigator.clipboard.writeText(txt).then(()=>{t.textContent='Kopiert ✓';setTimeout(()=>t.textContent='Kopieren',1500)},()=>{t.textContent='Nicht möglich'})}catch(err){t.textContent='Nicht möglich'}}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.id=='q'){S.q=t.value;list();t.focus();return}
+const c=cur();if(c&&t.dataset.f){S.v[c.id][t.dataset.f]=t.value;upd(c)}});
+addEventListener('hashchange',route);
+function offState(){const el=document.getElementById('off');if(!el)return;el.textContent=navigator.serviceWorker&&navigator.serviceWorker.controller?'✓ Offline verfügbar.':''}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(offState).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',offState)}
+
+window.claude?.hot?.snapshot?.(()=>S);
+const start=d=>{if(d&&d.v)S=Object.assign(S,d);route()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
