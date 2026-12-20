@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klinische Scores</title>
-<meta name="claude:search" content="Mobile Rechner-App mit 37 klinischen Scores und Formeln der Inneren Medizin, nach Fachgebiet sortiert und durchsuchbar. Man tippt Kriterien an oder gibt Laborwerte ein und sieht sofort Punktzahl, Risikoeinordnung und die Konsequenz nach Leitlinie oder Originalpublikation. Schlichtes, klinisches Layout in Weiß mit rotem Akzent, auch im Dunkelmodus. Ähnlich wie MDCalc oder ein Kitteltaschen-Score-Buch.">
+<meta name="claude:search" content="Mobile Rechner-App mit 36 klinischen Scores und Formeln der Inneren Medizin, nach Fachgebiet sortiert und durchsuchbar. Man tippt Kriterien an oder gibt Laborwerte ein und sieht sofort Punktzahl, Risikoeinordnung und die Konsequenz nach Leitlinie oder Originalpublikation. Schlichtes, klinisches Layout in Weiß mit rotem Akzent, auch im Dunkelmodus. Ähnlich wie MDCalc oder ein Kitteltaschen-Score-Buch.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scores">
@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+
 <meta name="theme-color" content="#e3120b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
@@ -242,7 +243,7 @@ if(s>=7)return{s,l:2,h:'Hohes Risiko',t:'Notfallmäßige Beurteilung durch Notfa
 if(s>=5)return{s,l:1,h:'Mittleres Risiko (Schlüsselschwelle)',t:'Dringliche ärztliche Beurteilung, Vitalzeichen mindestens stündlich. An Sepsis denken.'};
 if(one)return{s,l:1,h:'Niedrig, aber Einzelparameter mit 3 Punkten',t:'Dringliche ärztliche Beurteilung auf Station, Vitalzeichen mindestens stündlich.'};
 return{s,l:0,h:'Niedriges Risiko',t:s==0?'Vitalzeichen mindestens alle 12 h.':'Vitalzeichen mindestens alle 4–6 h; Pflege entscheidet über ärztliche Beurteilung.'}},
-src:'Royal College of Physicians. National Early Warning Score (NEWS) 2. London 2017.'},
+src:'Royal College of Physicians. National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. Updated report of a working party. London: RCP, 2017. NEWS2 © Royal College of Physicians 2017, Nutzung ohne Copyright-Beschränkung unter Nennung des RCP als Rechteinhaber.'},
 
 {id:'crb65',cat:'infekt',n:'CRB-65 / CURB-65',d:'Schweregrad ambulant erworbene Pneumonie',kw:'pneumonie cap curb lungenentzündung',sum:1,
 f:[{k:'c',id:'c',l:'Neu aufgetretene Verwirrtheit',p:1},{k:'c',id:'u',l:'Harnstoff >42,8 mg/dl bzw. >7 mmol/l (nur CURB-65)',p:1},
@@ -454,7 +455,7 @@ f:[{k:'s',id:'e',l:'Augen öffnen',o:[['spontan',4],['auf Ansprache',3],['auf Sc
 r:(s,v,g,o)=>{const x=`E${o('e')} V${o('v')} M${o('m')}`;return s>=13?{l:0,x,h:'Leichte oder keine Bewusstseinsstörung',t:'Verlauf dokumentieren; Ursachen bei neuer Störung abklären (Blutzucker!).'}
 :s>=9?{l:1,x,h:'Mittelschwere Bewusstseinsstörung',t:'Engmaschige Überwachung, Ursachenabklärung (Blutzucker, cCT, Intoxikation, Infektion, Elektrolyte).'}
 :{l:2,x,h:'Schwere Bewusstseinsstörung',t:'GCS ≤8: Schutzreflexe gefährdet → Atemwegssicherung (Intubation) erwägen. Notfallmäßige Ursachenabklärung (Blutzucker, cCT, Intoxikation).'}},
-src:'Teasdale G, Jennett B. Lancet 1974;2:81–4.'},
+src:'Teasdale G, Jennett B. Assessment of coma and impaired consciousness. A practical scale. Lancet 1974;2:81–4. Die GCS darf für Patientenversorgung und Forschung kostenlos und ohne Lizenz genutzt werden (glasgowcomascale.org).'},
 
 {id:'abcd2',cat:'neuro',n:'ABCD²',d:'Schlaganfallrisiko nach TIA',kw:'tia schlaganfall stroke',sum:1,
 f:[{k:'s',id:'a',l:'Alter',o:[['<60',0],['≥60',1]]},{k:'c',id:'b',l:'RR ≥140/90 mmHg bei Erstvorstellung',p:1},
@@ -471,16 +472,8 @@ f:[{k:'c',id:'ca',l:'Aktive Krebserkrankung',p:3},{k:'c',id:'pv',l:'Frühere VTE
 {k:'c',id:'in',l:'Akute Infektion oder rheumatologische Erkrankung',p:1},{k:'c',id:'bmi',l:'Adipositas (BMI ≥30)',p:1},{k:'c',id:'ho',l:'Laufende Hormontherapie',p:1}],
 r:s=>s>=4?{l:2,h:'Hohes VTE-Risiko (ohne Prophylaxe ca. 11 %)',t:'Medikamentöse Thromboseprophylaxe (z. B. NMH) empfohlen, sofern kein erhöhtes Blutungsrisiko – dann mechanische Prophylaxe. Frühmobilisation.'}
 :{l:0,h:'Niedriges VTE-Risiko (ca. 0,3 %)',t:'Keine medikamentöse Prophylaxe erforderlich. Frühmobilisation.'},
-src:'Barbar S et al. J Thromb Haemost 2010;8:2450–7. AWMF S3-Leitlinie Prophylaxe der VTE.'},
+src:'Barbar S et al. J Thromb Haemost 2010;8:2450–7. AWMF S3-Leitlinie Prophylaxe der VTE.'}
 
-{id:'cfs',cat:'neuro',n:'Clinical Frailty Scale',d:'Gebrechlichkeit (Zustand 2 Wochen vor Erkrankung)',kw:'frailty gebrechlichkeit geriatrie rockwood cfs',sum:1,
-f:[{k:'s',id:'c',l:'Zustand vor der akuten Erkrankung',o:[['Sehr fit – aktiv, trainiert regelmäßig',1],['Fit – keine aktive Erkrankung, gelegentlich aktiv',2],['Kommt gut zurecht – Erkrankungen gut kontrolliert',3],['Sehr leicht gebrechlich – verlangsamt, ermüdet rasch, aber selbstständig',4],['Leicht gebrechlich – Hilfe bei komplexen Alltagsaufgaben (Finanzen, Einkauf)',5],['Mäßig gebrechlich – Hilfe im Haushalt und bei Treppen, beim Baden',6],['Schwer gebrechlich – vollständig auf Hilfe bei der Körperpflege angewiesen',7],['Sehr schwer gebrechlich – vollständig abhängig, nähert sich dem Lebensende',8],['Terminal erkrankt – Lebenserwartung <6 Monate',9]]}],
-r:s=>s<=3?{l:0,h:'Nicht gebrechlich',t:'Keine frailty-bedingte Einschränkung der Therapieoptionen.'}
-:s==4?{l:1,h:'Sehr leicht gebrechlich',t:'Erhöhtes Risiko für Komplikationen; Funktionsstatus im Verlauf beobachten.'}
-:s<=6?{l:1,h:'Leicht bis mäßig gebrechlich',t:'Geriatrisches Assessment erwägen; erhöhtes Risiko für Delir, Komplikationen und Mortalität. In die Therapiezielplanung einbeziehen.'}
-:{l:2,h:'Schwer gebrechlich',t:'Hohes Risiko für Mortalität und Pflegebedürftigkeit. Therapieziele (z. B. Intensivtherapie, Reanimation) mit Patient und Angehörigen besprechen – der Score ersetzt keine individuelle Entscheidung.'},
-note:'Nicht validiert bei <65 Jahren und bei stabiler, isolierter Behinderung.',
-src:'Rockwood K et al. CMAJ 2005;173:489–95. Rockwood K, Theou O. Can Geriatr J 2020 (CFS 2.0).'}
 ];
 /*END*/
 
@@ -506,11 +499,11 @@ const hit=c=>(!q||(c.n+' '+c.d+' '+(c.kw||'')).toLowerCase().includes(q))&&(S.ca
 let h='';for(const k in CATS){const it=C.filter(c=>c.cat==k&&hit(c));if(!it.length)continue;
 h+=`<section class="grp"><h2>${CATS[k]}</h2>${it.map(c=>`<div class="it"><a href="#${c.id}"><b>${c.n}</b><span>${c.d}</span></a><button class="star" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="Favorit">${isFav(c.id)?'★':'☆'}</button></div>`).join('')}</section>`}
 app.innerHTML=(h||`<p class="empty">${S.cat=='fav'&&!q?'Noch keine Favoriten – tippe auf ☆ neben einem Score.':'Kein Treffer.'}</p>`)+
-`<p class="foot">Hilfsmittel für die klinische Entscheidung, ersetzt keine ärztliche Beurteilung. Konsequenzen nach Leitlinien bzw. Originalpublikationen (Stand bis 2024/25) – lokale SOPs und aktuelle Leitlinien gehen vor. Eingaben werden nicht gespeichert. <span id="off"></span></p>`;offState()}
+`<p class="foot">Hilfsmittel für die klinische Entscheidung, ersetzt keine ärztliche Beurteilung. Konsequenzen nach Leitlinien bzw. Originalpublikationen (Stand bis 2024/25) – lokale SOPs und aktuelle Leitlinien gehen vor. Jeder Rechner nennt seine Originalpublikation bzw. Leitlinie. NEWS2 © Royal College of Physicians 2017. GCS nach Teasdale &amp; Jennett 1974. Eingaben werden nicht gespeichert. <span id="off"></span></p>`;offState()}
 
 function fh(c,f){const v=S.v[c.id][f.id],id=`f_${c.id}_${f.id}`;
 if(f.k=='c')return`<button type="button" class="ck" data-f="${f.id}" id="${id}" aria-pressed="${!!v}"><span class="bx"></span><span class="lb">${f.l}</span><span class="pt">${f.p>0?'+':'−'}${F(Math.abs(f.p))}</span></button>`;
-if(f.k=='s')return`<fieldset class="sg" id="${id}"><legend>${f.l}</legend><div class="ops">${f.o.map((o,i)=>`<button type="button" class="op" data-f="${f.id}" data-i="${i}" aria-pressed="${v==i}"><span>${o[0]}</span>${c.sum&&!f.np&&typeof o[1]=='number'&&c.id!='cfs'?`<i>${o[1]>0?'+':o[1]<0?'−':''}${Math.abs(o[1])}</i>`:''}</button>`).join('')}</div></fieldset>`;
+if(f.k=='s')return`<fieldset class="sg" id="${id}"><legend>${f.l}</legend><div class="ops">${f.o.map((o,i)=>`<button type="button" class="op" data-f="${f.id}" data-i="${i}" aria-pressed="${v==i}"><span>${o[0]}</span>${c.sum&&!f.np&&typeof o[1]=='number'?`<i>${o[1]>0?'+':o[1]<0?'−':''}${Math.abs(o[1])}</i>`:''}</button>`).join('')}</div></fieldset>`;
 const u=unit(c,f);return`<label class="nf" id="w_${id}"><span>${f.l}</span><span class="nr"><input class="num" id="${id}" data-f="${f.id}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${v}">${u?`<button type="button" class="un" data-u="${f.id}" ${f.u.length<2?'disabled':''}>${u[0]}</button>`:''}</span>${f.h?`<small>${f.h}</small>`:''}</label>`}
 
 function detail(c){hd.hidden=true;val(c);
